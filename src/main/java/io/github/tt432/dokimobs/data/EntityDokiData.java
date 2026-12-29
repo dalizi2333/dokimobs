@@ -50,7 +50,7 @@ public record EntityDokiData(
     //? if legacy {
     @Mod.EventBusSubscriber
     //?} else {
-    @EventBusSubscriber
+    @EventBusSubscriber(modid = "dokimobs")
     //?}
     public static final class Events {
 

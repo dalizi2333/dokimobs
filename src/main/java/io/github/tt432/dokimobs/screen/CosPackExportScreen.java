@@ -41,7 +41,7 @@ public class CosPackExportScreen extends Screen {
         super(Component.literal("CosPack Export Screen"));
     }
 
-    @EventBusSubscriber(Dist.CLIENT)
+    @EventBusSubscriber(modid = "dokimobs", value = Dist.CLIENT)
     public static final class Events {
         @SubscribeEvent
         public static void onEvent(RenderFrameEvent.Post event) {

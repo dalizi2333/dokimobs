@@ -252,6 +252,18 @@ dependencies {
 //   mixin { add sourceSets.main, "${mod_id}.refmap.json"; config "${mod_id}.mixins.json" }
 //   dependencies { annotationProcessor 'org.spongepowered:mixin:0.8.5:processor' }
 
+
+// The AIC runtime only exists on the modern node. Keep upstream IDs and resource paths intact.
+if (isModern) {
+    def path = providers.gradleProperty("flywheelJar").getOrElse("../Flywheel-gpu-item-vertices/neoforge/build/libs/flywheel-neoforge-1.0.7-mc26.1.jar")
+    def backend = rootProject.files(path)
+    dependencies {
+        compileOnly backend
+        localRuntime backend
+    }
+    base.archivesName = "dokimobs-aic"
+}
+
 jar {
     from(rootProject.files('LICENSE', 'LICENSE-ASSETS'))
     if (isLegacyForge) {
@@ -296,8 +308,23 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_version            : mod_version,
             mod_authors            : mod_authors,
             mod_description        : mod_description,
-            pack_format_number     : pack_format_number,
-            eyelib_version         : eyelib_version
+            // 26.1.2 loads both resource (84.0) and data (101.1) packs from the same jar.
+            format_range           : isModern ? '"min_format": [84, 0], "max_format": [101, 1]' :
+                    """"pack_format": ${pack_format_number}, "supported_formats": {"min_inclusive": ${pack_format_number}, "max_inclusive": 81}""",
+            eyelib_version         : eyelib_version,
+            aic_metadata           : isModern ? """[[mods]]
+modId="dokimobs_aic"
+version="${project.mod_version}"
+displayName="DokiMobs AIC"
+description="Flywheel-AIC rendering for DokiMobs"
+
+[[dependencies.dokimobs]]
+modId="flywheel_aic"
+type="required"
+versionRange="[1.0.7.2,1.1)"
+ordering="AFTER"
+side="BOTH"
+""" : ""
     ]
     inputs.properties replaceProperties
     expand replaceProperties

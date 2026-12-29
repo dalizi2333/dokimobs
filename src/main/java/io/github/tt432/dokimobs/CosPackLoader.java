@@ -44,7 +44,7 @@ import java.util.Set;
 //?} elif !modern {
 @EventBusSubscriber(value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 //?} else {
-@EventBusSubscriber(value = Dist.CLIENT)
+@EventBusSubscriber(modid = "dokimobs", value = Dist.CLIENT)
 //?}
 public class CosPackLoader extends SimpleJsonWithSuffixResourceReloadListener {
     public static final CosPackLoader INSTANCE = new CosPackLoader();

@@ -39,7 +39,7 @@ public class DMKeys {
     //?} elif !modern {
     @EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD)
     //?} else {
-    @EventBusSubscriber
+    @EventBusSubscriber(modid = "dokimobs")
     //?}
     public static final class Events {
         @SubscribeEvent

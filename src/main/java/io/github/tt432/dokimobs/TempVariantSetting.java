@@ -101,7 +101,7 @@ public class TempVariantSetting {
     //? if legacy {
     @Mod.EventBusSubscriber
     //?} else {
-    @EventBusSubscriber
+    @EventBusSubscriber(modid = "dokimobs")
     //?}
     public static final class CommonEvents {
         @SubscribeEvent
@@ -271,7 +271,7 @@ public class TempVariantSetting {
     //? if legacy {
     @Mod.EventBusSubscriber(Dist.CLIENT)
     //?} else {
-    @EventBusSubscriber(value = Dist.CLIENT)
+    @EventBusSubscriber(modid = "dokimobs", value = Dist.CLIENT)
     //?}
     public static final class ClientEvents {
         @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -299,6 +299,7 @@ public class TempVariantSetting {
             EntityDokiData dokiData = DataAttachmentHelper.getOrNull(DokiData.DOKI.get(), entity);
             // 每帧双向设置：doki 同步晚于首帧渲染时，避免 false 粘性导致永久原版渲染
             RenderData.getComponent(entity).setUseBuiltInRenderSystem(dokiData != null && dokiData.doki());
+            if (dokiData != null && dokiData.doki()) DokiAic.submit(event, entity);
         }
 
         /**
