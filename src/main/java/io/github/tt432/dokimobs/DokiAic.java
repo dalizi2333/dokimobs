@@ -2,7 +2,9 @@
 package io.github.tt432.dokimobs;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.logging.LogUtils;
+import dev.engine_room.flywheel.backend.actor.SessionParts;
 import dev.engine_room.flywheel.backend.actor.ActorMesh;
 import dev.engine_room.flywheel.backend.actor.ActorPose;
 import dev.engine_room.flywheel.backend.actor.ActorRenderer;
@@ -38,6 +40,10 @@ final class DokiAic {
     static final Logger LOG = LogUtils.getLogger();
     private static final boolean HOST = Boolean.getBoolean("dokimobs.aic.host");
     private static DokiAic instance;
+    private final SessionParts skins = new SessionParts(Dokimobs.SKIN);
+    private final IdentityHashMap<BakedModel, DokiSkinPose.Rig> rigs = new IdentityHashMap<>();
+    private final ActorPose skinPalette = new ActorPose();
+    private long skinDraws, skinHost, mismatched;
     private final IdentityHashMap<BakedModel, Geometry> models = new IdentityHashMap<>();
     private final Set<String> warnings = new HashSet<>();
     private final Session session = new Session();
@@ -62,6 +68,7 @@ final class DokiAic {
                 release();
                 level = current;
             }
+            if (frame % 60 == 0) rigs.values().removeIf(rig -> frame - rig.used > 180);
             if (frame % 60 == 0) models.values().removeIf(mesh -> {
                 if (frame - mesh.used <= 180) return false;
                 mesh.close();
@@ -76,6 +83,8 @@ final class DokiAic {
 
     private void release() {
         world = false;
+        skins.releaseMeshes();
+        rigs.clear();
         models.values().forEach(Geometry::close);
         models.clear();
         if (renderer != null) renderer.close();
@@ -85,7 +94,10 @@ final class DokiAic {
 
     static void submit(RenderLivingEvent.Pre<?, ?, ?> event, LivingEntity entity) {
         var client = instance;
-        if (client == null || !client.world || entity.level() != client.level || event.isCanceled()) return;
+        if (client == null || entity.level() != client.level || event.isCanceled()) return;
+        var target = client.skins.entityTarget(entity.getUUID());
+        var skin = target == null ? null : client.skins.get(target);
+        if (!client.world && skin == null) return;
         var state = event.getRenderState();
         if (state.isInvisible || state.outlineColor != 0) return;
         var mc = Minecraft.getInstance();
@@ -93,14 +105,44 @@ final class DokiAic {
         // Share the original tick, pose, overlay, effects, attachment and deduplication stages.
         int overlay = LivingEntityRenderer.getOverlayCoords(state,
                 ((LivingEntityRendererAccessor) event.getRenderer()).callGetWhiteOverlayProgress(state));
-        var sink = new DokiSink(client, event.getSubmitNodeCollector());
+        var sink = new DokiSink(client, event.getSubmitNodeCollector(), target, skin);
         var params = new RenderEntityParams(entity, mc.renderBuffers().bufferSource(), sink, event.getPoseStack(),
                 state.lightCoords, event.getPartialTick(), overlay);
         if (RenderPorts.get().renderEntityPort().render(params)) event.setCanceled(true);
     }
 
+    DokiSkinPose.Rig rig(BakedModel host) {
+        var rig = rigs.computeIfAbsent(host, DokiSkinPose.Rig::new);
+        rig.used = frame;
+        return rig;
+    }
+
+    void mismatch() {
+        // Session compatibility is transient. Keep the counters in memory only.
+        mismatched++;
+        fallbacks++;
+    }
+
+    void drawSkin(Identifier target, DokiSkinPose pose, RenderPipeline pipeline, VertexConsumer consumer) {
+        if (skins.get(target) != pose.model) return;
+        if (world && supports(pipeline)) {
+            pose.write(skinPalette, null);
+            var image = Minecraft.getInstance().getTextureManager().getTexture(pose.model.texture());
+            skinDraws += renderer.draw(pose.model.mesh(), skinPalette, frame, pipeline, image);
+        } else {
+            pose.write(skinPalette, consumer);
+            skinHost++;
+        }
+    }
+
+    public record SkinStats(SessionParts.Stats residency, long gpu, long host, long incompatible) {}
+
+    public static SkinStats skinStats() {
+        return new SkinStats(instance.skins.stats(), instance.skinDraws, instance.skinHost, instance.mismatched);
+    }
+
     boolean supports(RenderPipeline pipeline) {
-        return pipeline.getStencilTest().isEmpty() && renderer.supports(pipeline);
+        return world && pipeline.getStencilTest().isEmpty() && renderer.supports(pipeline);
     }
 
     void fallback(String reason) {

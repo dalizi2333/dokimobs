@@ -2,9 +2,11 @@
 
 ## Flywheel-AIC · Minecraft 26.1.2
 
-这个开发分支在 NeoForge 26.1.2.126 两端使用一个 DokiMobs JAR，提供 `dokimobs` 和 `dokimobs_aic`。请另装 Eyelib 21.1.42 和 [Flywheel-AIC](https://github.com/dalizi2333/Flywheel-AIC/tree/26.1.2/gpu-item-vertices)（`flywheel_aic` 版本范围 `[1.0.7.2,1.1)`）。不要重复安装原版 DokiMobs 或官方 Flywheel。原版的数据附件、资源名、变体、交互和包的授权条件保留。代码改动不改变已有美术的许可。
+这个开发分支在 NeoForge 26.1.2.126 两端使用一个 DokiMobs JAR，提供 `dokimobs` 和 `dokimobs_aic`。请另装 Eyelib 21.1.42 和 [Flywheel-AIC](https://github.com/dalizi2333/Flywheel-AIC/tree/26.1.2/gpu-item-vertices)（`flywheel_aic` 版本范围 `[1.0.7.5,1.1)`）。不要重复安装原版 DokiMobs 或官方 Flywheel。原版的数据附件、资源名、变体、交互和包的授权条件保留。代码改动不改变已有美术的许可。
 
-DokiMobs 仍决定哪些生物切换外观。Eyelib 继续载入资产、运行 Molang、计算骨骼、处理可见性和材质。适配器只接管世界里受支持的几何提交，把常驻网格、每帧姿态和材质交给 Flywheel。着色包启用时、非世界预览、隐身或描边等特殊情形沿用宿主路径。开发时可用 JVM 参数 `-Ddokimobs.aic.host=true` 强制对照。两端仍必须安装 AIC，专服不会创建渲染器。本分支没有提取、另发或将原有资源包接入受保护资产通道。
+DokiMobs 仍决定哪些生物切换外观。Eyelib 继续载入资产、运行 Molang、计算骨骼、处理可见性和材质。适配器只接管世界里受支持的几何提交，把常驻网格、每帧姿态和材质交给 Flywheel。着色包启用时、非世界预览、隐身或描边等特殊情形沿用宿主路径。开发时可用 JVM 参数 `-Ddokimobs.aic.host=true` 强制对照。两端仍必须安装 AIC，专服不会创建渲染器。原有资源包保持原样。
+
+服务端可通过 [Flywheel-AIC 的会话外观](https://github.com/dalizi2333/Flywheel-AIC/blob/26.1.2/gpu-item-vertices/docs/protected-actors.md) 将自制 FWS1/FWS2 模型绑定到 `dokimobs:body` 和目标实体 UUID。只向具有授权且正在跟踪该实体的观察者传输。服务端检查生物的 Doki 标记，客户端仍由 DokiMobs 判断本地变体能否显示。分组按公开骨架名匹配，骨架不合或授权失效时使用原有绘制。该功能不处理 `pack.cospack`。
 
 ### 构建与检查
 

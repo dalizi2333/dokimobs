@@ -321,7 +321,7 @@ description="Flywheel-AIC rendering for DokiMobs"
 [[dependencies.dokimobs]]
 modId="flywheel_aic"
 type="required"
-versionRange="[1.0.7.2,1.1)"
+versionRange="[1.0.7.5,1.1)"
 ordering="AFTER"
 side="BOTH"
 """ : ""
