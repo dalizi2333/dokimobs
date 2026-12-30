@@ -29,9 +29,11 @@ public final class ClientScene {
 	private boolean capture;
 	private long frameStart;
 	private int checkedFrames;
+	private int shadowMask, shadowEvents, shadowDuplicates;
 
 	@SubscribeEvent
 	public void begin(RenderFrameEvent.Pre event) {
+		shadowMask = 0;
 		// GUI and loading screens can suppress sampling but still submit entity events.
 		seen = canceled = enabled = 0;
 		Arrays.fill(shown, null);
@@ -51,6 +53,12 @@ public final class ClientScene {
 		};
 		if (i < 0) return;
 		int bit = 1 << i;
+		if (ActorViewer.shadowPass()) {
+			if ((shadowMask & bit) != 0) shadowDuplicates++;
+			shadowMask |= bit;
+			shadowEvents++;
+			return;
+		}
 		if ((seen & bit) != 0) duplicates++;
 		seen |= bit;
 		shown[i] = actor;
@@ -157,6 +165,8 @@ public final class ClientScene {
 			case 3 -> signal("scene.final");
 			case 4 -> {
 				check(duplicates == 0, "Repeated living event for one actor");
+				LOG.info("AIC_SCENE shadows={} repeated={}", shadowEvents, shadowDuplicates);
+				check(shadowDuplicates == 0, "Repeated shadow event for one actor");
 				LOG.info("AIC_SCENE PASS frames={} mode={} duplicates={} checked={}", total, MODE, duplicates, checkedFrames);
 				return true;
 			}
